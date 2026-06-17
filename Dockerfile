@@ -2,8 +2,8 @@ FROM n8nio/n8n:latest
 
 USER root
 
-RUN npm install -g sharp
-
-ENV NODE_PATH=/usr/local/lib/node_modules
+# Install sharp inside n8n's own package directory
+# (required for the JS task runner in n8n v2.x to find it)
+RUN cd /usr/local/lib/node_modules/n8n && npm install sharp --no-package-lock
 
 USER node
