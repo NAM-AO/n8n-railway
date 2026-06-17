@@ -1,8 +1,6 @@
-FROM n8nio/n8n:latest
+# Stage 1: Build sharp in a full Node.js image with build tools
+FROM node:20-bookworm-slim AS sharp-builder
 
-USER root
-
-# Install build deps needed for sharp on Debian-based n8n image
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     make \
@@ -10,8 +8,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libvips-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Install sharp into n8n's own node_modules so it's resolvable
-RUN cd /usr/local/lib/node_modules/n8n && \
-    npm install sharp --unsafe-perm
+WORKDIR /build
+RUN npm install sharp
+
+# Stage 2: Copy compiled sharp into the n8n image
+FROM n8nio/n8n:latest
+
+USER root
+
+# Copy the sharp module (including prebuilt native bindings) into n8n's node_modules
+COPY --from=sharp-builder /build/node_modules/sharp /usr/local/lib/node_modules/n8n/node_modules/sharp
+COPY --from=sharp-builder /build/node_modules/@img /usr/local/lib/node_modules/n8n/node_modules/@img
 
 USER node
